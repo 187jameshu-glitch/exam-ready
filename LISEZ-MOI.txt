@@ -1,0 +1,13 @@
+EXAM READY 1.0 — PROJECT FREEDOM
+1. Décompresser l'archive et ouvrir index.html pour essayer les exercices sans installation.
+2. Pour utiliser la PWA, publier uniquement les fichiers du dossier sur un hébergement HTTPS indépendant de Smart Resume. Ne pas publier de sauvegarde personnelle.
+3. Sur Android, ouvrir le site dans Chrome, attendre que le cache soit actif, puis utiliser le menu d'installation si proposé (ou le bouton de l'application).
+4. Tester en mode avion : fermer, rouvrir, faire un exercice et vérifier la progression.
+5. Les fonctions de lecture audio nécessitent une voix française locale installée sur l'appareil. Le cache ne garantit pas la disponibilité de cette voix.
+6. Pour conserver la progression : exporter depuis la version précédente et importer dans la nouvelle application. Les données locales ne sont pas synchronisées entre appareils.
+Test local facultatif sur Mac : dans ce dossier, lancer python3 -m http.server 8000, ouvrir http://localhost:8000, puis Ctrl+C pour arrêter.
+Aucune publication effectuée. L'installation PWA doit être testée en conditions réelles.
+
+Nouveauté 1.0 : les réponses d’un examen en cours sont conservées localement. Le chrono conseillé continue pendant les interruptions. Reprendre via Examens blancs. Si le stockage est indisponible, exporter la progression. Les résultats finalisés gardent les scores de compréhension uniquement.
+
+Voir README.md pour le déploiement et les limites.
