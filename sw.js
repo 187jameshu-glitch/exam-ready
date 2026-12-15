@@ -1,6 +1,6 @@
 // Le nom du cache inclut le chemin du site pour isoler les installations.
 const PREFIX='exam-ready::'+self.registration.scope+'::';
-const CACHE=PREFIX+'v10';
+const CACHE=PREFIX+'v101';
 const ASSETS=['./index.html','./manifest.webmanifest','./pwa.js','./icon-192.png','./icon-512.png'];
 const indexURL=new URL('./index.html',self.registration.scope).href;
 const urls=new Set(ASSETS.map(a=>new URL(a,self.registration.scope).href));
