@@ -1,0 +1,87 @@
+"""Run: python -m http.server 8765, then python tests/browser_test.py. Requires Playwright + Chromium."""
+from playwright.sync_api import sync_playwright
+import json, os
+BASE=os.environ.get('EXAM_READY_URL','http://127.0.0.1:8765/')
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
+ context=b.new_context(viewport={'width':1366,'height':900})
+ page=context.new_page()
+ errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
+ page.goto(BASE);page.wait_for_selector('.dashboard')
+ assert page.evaluate('lessons.length')==24 and page.evaluate('vocab.length')==36 and page.evaluate('scenarios.length')==8 and page.evaluate('exams.length')==3
+ assert page.evaluate('new Set(lessons.map(l=>l.id)).size')==24
+ page.screenshot(path='/tmp/er-desktop.png',full_page=True)
+ print('PASS dashboard and catalog')
+ page.locator('[data-skill=reading]').click()
+ page.locator('[data-open=r5]').click()
+ assert page.locator('#grade').is_disabled()
+ for i,v in enumerate([1,1,1]):page.locator(f'[name=q{i}][value="{v}"]').check()
+ page.locator('#grade').click()
+ assert '2 / 3' in page.locator('.feedback').last.inner_text()
+ page.locator('[data-home]').click();page.locator('#dashMistakes').click()
+ assert 'Que faire en cas' in page.locator('#root').inner_text()
+ print('PASS QCM, corrections, mistakes')
+ page.locator('[data-home]').click();page.locator('[data-skill=writing]').click();page.locator('[data-open=w5]').click()
+ page.locator('#draft').fill('Bonjour, je voudrais apprendre le français parce que je veux travailler. Merci !')
+ assert '12 mots' in page.locator('#words').inner_text()
+ assert 'connecteur' in page.locator('#writingCoach').inner_text()
+ page.locator('#model').click();page.locator('[data-check="0"]').check();page.locator('#complete').click()
+ assert 'Auto-évaluation enregistrée' in page.locator('#root').inner_text()
+ print('PASS writing, count, heuristic and checklist')
+ page.locator('[data-home]').click();page.locator('#plan').click()
+ page.locator('#pName').fill('<img src=x onerror=alert(1)>')
+ page.locator('#pExam').fill('2099-01-12')
+ page.locator('#pMinutes').select_option('40');page.locator('#planForm button[type=submit]').click()
+ assert page.locator('.plan-day').count()>0
+ page.locator('[data-home]').click()
+ assert page.locator('.today-card img').count()==0
+ print('PASS planning and escaped user data')
+ page.locator('#oralMenu').click();page.locator('[data-oral=food]').click()
+ for _ in range(3):page.locator('#oralDone').click()
+ assert 'Séance terminée' in page.locator('#root').inner_text()
+ page.locator('[data-oral-menu]').click();page.locator('[data-home]').click()
+ print('PASS oral scenario')
+ page.locator('#mockMenu').click();page.locator('[data-mock=mock3][data-strict=yes]').click()
+ assert 'Mode strict' in page.locator('#root').inner_text()
+ page.locator('[data-mock-section="1"]').first.click()
+ assert page.locator('[data-transcript]').count()==0
+ page.locator('[data-mock-section="2"]').first.click();page.locator('#mockDraft0').fill('Une réponse de test.')
+ page.reload();page.wait_for_selector('#mockMenu');page.locator('#mockMenu').click();page.locator('#resumeMock').click()
+ assert page.locator('#mockDraft0').input_value()=='Une réponse de test.'
+ page.evaluate('mockDeadline=Date.now()-1;mockTick()')
+ assert 'Bilan : Sorties et projets' in page.locator('#root').inner_text()
+ page.locator('#mockMenu').click();page.locator('[data-home]').click()
+ print('PASS strict mock, persistence, auto-finish')
+ page.locator('#vocab').click();page.locator('#flip').click();page.locator('#known').click()
+ assert '1 maîtrisées' in page.locator('#root').inner_text()
+ page.locator('[data-home]').click();page.locator('#accountHeader').click()
+ assert 'Non activés' in page.locator('#root').inner_text()
+ page.locator('[data-home]').click()
+ print('PASS vocab and local account')
+ # Validated export/import and old storage migration.
+ with page.expect_download() as download:page.locator('#backup').click()
+ d=json.loads(open(download.value.path(),encoding='utf-8').read())
+ assert d['data']['profile']['minutes']==40 and d['data']['done']['r5']
+ page.on('dialog',lambda p:p.accept())
+ page.locator('#reset').click()
+ assert page.evaluate('count()')==0
+ page.locator('#restoreFile').set_input_files({'name':'progress.json','mimeType':'application/json','buffer':json.dumps(d).encode()})
+ page.wait_for_function('count()===2')
+ print('PASS backup, reset, restore')
+ context2=b.new_context(viewport={'width':390,'height':844})
+ p2=context2.new_page();p2.on('pageerror',lambda e:errors.append(str(e)))
+ p2.goto(BASE);p2.wait_for_selector('.dashboard')
+ p2.evaluate("""()=>{localStorage.removeItem('exam-ready-v20');localStorage.setItem('exam-ready-v01',JSON.stringify({done:{r1:{result:'3/3 bonnes réponses'}},drafts:{},thai:true,mistakes:{},known:[0],oral:{},mockHistory:[]}))}""")
+ p2.reload();p2.wait_for_selector('.dashboard')
+ assert p2.evaluate('count()')==1
+ assert p2.evaluate("localStorage.getItem('exam-ready-v01')!==null")
+ assert p2.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ p2.screenshot(path='/tmp/er-mobile.png',full_page=True)
+ print('PASS mobile width and V1 migration')
+ p2.evaluate("navigator.serviceWorker.ready");p2.wait_for_function('navigator.serviceWorker.controller!==null')
+ context2.set_offline(True);p2.reload();p2.wait_for_selector('.dashboard')
+ assert p2.evaluate('count()')==1
+ print('PASS offline loading')
+ assert not errors,errors
+ print('PASS no page errors')
+ b.close()
