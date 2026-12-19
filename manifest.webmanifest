@@ -3,11 +3,11 @@
   "name": "Exam Ready — DELF A2",
   "short_name": "Exam Ready",
   "lang": "fr",
-  "description": "Révisions de français A2, exercices, oral et mini-examens.",
+  "description": "Entraînement français A2, révisions personnalisées et examens blancs.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#edf4f2",
+  "background_color": "#f3f6f5",
   "theme_color": "#163b43",
   "icons": [
     {
