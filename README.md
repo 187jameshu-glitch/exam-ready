@@ -1,21 +1,17 @@
-# Exam Ready 1.0 — PROJECT FREEDOM
+# Exam Ready 2.0 — PROJECT FREEDOM
 
-Application de préparation au français A2. Tous les exercices sont originaux, non officiels. Les deux mini-examens sont plus courts que le DELF. Les productions écrites et orales sont auto-évaluées, sans analyse automatique ou note officielle.
+Application indépendante de préparation au français A2 : 24 exercices, 36 cartes FR/TH, 8 situations orales et 3 mini-examens originaux. Gratuit, sans compte par défaut. Les productions nécessitent une auto-évaluation ; l'assistant de relecture utilise des repères simples, pas une IA ni une note officielle. Les mini-examens de 30 min sont plus courts que le DELF.
 
-## Test sur ordinateur
-Ouvrir index.html depuis le dossier décompressé. Le stockage de fichier local varie selon le navigateur. Exporter sa progression avant de changer de version.
+## Utilisation
+Ouvrir l'application via HTTPS, ou servir le dossier localement avec `python -m http.server 8765`. Ouvrir index.html directement peut fonctionner, mais stockage et installation PWA dépendent du navigateur. Les exercices d'écoute exigent une voix française locale installée. Les aides en thaï peuvent être masquées. Configurer les jours de révision, durée et date dans Mon planning.
 
-## Déploiement mobile
-Dans un dépôt indépendant, téléverser le contenu de ce dossier à la racine (index.html, manifest.webmanifest, pwa.js, sw.js, les deux icônes et les fichiers de documentation). Ne pas téléverser de sauvegarde personnelle. Activer un hébergement HTTPS. L'installation PWA dépend du navigateur et du contexte. Tester l'ouverture en ligne, puis hors connexion, avant utilisation réelle.
+## Données
+La version 2 utilise la clé locale exam-ready-v20. Elle reprend la progression de la clé exam-ready-v01 si la nouvelle est absente et ne modifie pas les données historiques. Export/import JSON permet le transfert manuel. Les données corrompues sont protégées jusqu'à une action explicite. Aucun compte distant, aucune synchronisation cloud. Ne pas publier de sauvegarde personnelle.
 
-## Données et limites
-Les données restent dans le stockage local du navigateur ; pas de compte ni de synchronisation. Les réponses aux examens en cours sont mémorisées si le stockage est disponible. Le chrono conseillé continue pendant les interruptions. Les résultats finalisés conservent uniquement les scores de compréhension. L'audio dépend d'une voix française locale installée sur l'appareil.
+## Tests
+`node tests/test-app.cjs` (sans dépendance). Test navigateur : installer Playwright et Chromium, lancer le serveur, puis `python tests/browser_test.py` (CHROMIUM permet de définir l'exécutable). Vérifier audio et installation PWA sur l'appareil réel.
 
-## Validation réelle à effectuer
-- QCM, corrections et carnet d'erreurs
-- Exercices écrits, cartes et simulateur oral
-- Reprise d'un examen, export/import, corruption et stockage indisponible
-- Installation mobile, cache hors connexion et lecture audio
-- Affichage sur écran étroit
+## Publication
+Déployer les fichiers à la racine d'un dépôt Pages dédié. Le cache PWA v200 inclut les nouveaux fichiers et laisse intacte l'identité de l'installation. Après mise à jour, fermer/réouvrir ou rafraîchir la PWA. Pour revenir en arrière, restaurer le commit V1 et changer le cache du service worker ; les données V1 sont conservées.
 
-Édition 1.0 candidate à validation utilisateur. Aucun déploiement effectué.
+Voir docs/ER2-ROADMAP.md et docs/CLOUD.md pour les phases ER.2.1 à ER.2.15.

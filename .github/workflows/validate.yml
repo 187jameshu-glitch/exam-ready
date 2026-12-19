@@ -1,0 +1,76 @@
+name: Exam Ready validation
+on:
+  push:
+    branches: [exam-ready-v2-candidate, main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8765 >/tmp/exam-ready.log 2>&1 &
+          sleep 2
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch()
+              ctx = browser.new_context(viewport={'width':390,'height':844})
+              p = ctx.new_page()
+              errors = []
+              p.on('pageerror', lambda e: errors.append(str(e)))
+              p.goto('http://127.0.0.1:8765/')
+              p.wait_for_selector('.dashboard')
+              assert p.evaluate('lessons.length') == 24
+              assert p.evaluate('vocab.length') == 36
+              assert p.evaluate('scenarios.length') == 8
+              assert p.evaluate('exams.length') == 3
+              assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+              p.locator('[data-skill=reading]').click()
+              p.locator('[data-open=r5]').click()
+              for i,v in enumerate([1,1,1]):
+                  p.locator(f'[name=q{i}][value="{v}"]').check()
+              p.locator('#grade').click()
+              assert '2 / 3' in p.locator('.feedback').last.inner_text()
+              p.locator('[data-home]').click()
+              p.locator('#plan').click()
+              p.locator('#pExam').fill('2099-01-12')
+              p.locator('#planForm button[type=submit]').click()
+              assert p.locator('.plan-day').count() > 0
+              p.locator('[data-home]').click()
+              p.locator('[data-skill=writing]').click()
+              p.locator('[data-open=w5]').click()
+              p.locator('#draft').fill('Bonjour, je voudrais apprendre le français. Merci !')
+              assert 'mots' in p.locator('#writingCoach').inner_text()
+              p.locator('[data-home]').click()
+              p.locator('#mockMenu').click()
+              p.locator('[data-mock=mock3][data-strict=yes]').click()
+              p.locator('[data-mock-section="1"]').first.click()
+              assert p.locator('[data-transcript]').count() == 0
+              p.locator('[data-mock-section="2"]').first.click()
+              p.locator('#mockDraft0').fill('Test')
+              p.reload()
+              p.locator('#mockMenu').click()
+              p.locator('#resumeMock').click()
+              assert p.locator('#mockDraft0').input_value() == 'Test'
+              p.evaluate('mockDeadline=Date.now()-1;mockTick()')
+              assert 'Bilan : Sorties et projets' in p.locator('#root').inner_text()
+              p.locator('#mockMenu').click()
+              p.locator('[data-home]').click()
+              p.wait_for_function('navigator.serviceWorker.controller!==null')
+              ctx.set_offline(True)
+              p.reload()
+              p.wait_for_selector('.dashboard')
+              assert p.evaluate('count()') == 1
+              assert not errors, errors
+              print('Browser: mobile layout, catalog, QCM, planning, writing, strict mock, persistence and offline PASS')
+          PY
